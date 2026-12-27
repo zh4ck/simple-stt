@@ -1,0 +1,11 @@
+node_modules/
+
+# Local credentials and overrides
+.env
+.env.*
+!.env.example
+
+# Local editor, OS, and npm artifacts
+.DS_Store
+Thumbs.db
+npm-debug.log*

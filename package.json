@@ -1,0 +1,19 @@
+{
+  "name": "simple-sst",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "check": "node --check server.js && node --check live-server.js && node --check public/app.js && node --check public/live.js && node --check public/pcm-worklet.js && node --check art/print.js",
+    "art": "node art/print.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

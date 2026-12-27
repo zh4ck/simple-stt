@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6dd">
+  <meta name="description" content="Ubah suara jadi teks dengan Gemini, saat bicara atau setelah menekan Stop.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Catatan Suara — Simple SST</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/assets/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="sheet">
+    <header class="masthead">
+      <div class="wordmark">
+        <svg viewBox="0 0 60 42" width="54" height="38" aria-hidden="true">
+          <path fill="var(--poppy)" d="M2 3 57 1 59 39 1 40Z"/>
+          <path fill="var(--paper)" d="M5 7 53 5 54 27 6 28Z"/>
+          <path fill="currentColor" d="M8 37 12 30 47 29 52 36Z"/>
+          <path stroke="currentColor" d="M15 18 43 17" stroke-width="4"/>
+          <g fill="var(--sun)" stroke="currentColor" stroke-width="4"><circle cx="16" cy="18" r="6"/><circle cx="43" cy="17" r="6"/></g>
+        </svg>
+      </div>
+      <button class="help" type="button" aria-haspopup="dialog" aria-controls="guide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1"/></svg>
+        Cara pakai
+      </button>
+    </header>
+    <main class="recorder" data-state="idle" aria-labelledby="title">
+      <div class="poster">
+        <img class="singer" src="/assets/penyanyi-pagi.webp" width="1200" height="1120" alt="">
+        <h1 id="title">Simple<span>STT</span></h1>
+        <img class="writer" src="/assets/mesin-tik.webp" width="1200" height="1120" alt="">
+        <section class="controls" aria-label="Rekam suara">
+          <div class="meter">
+            <canvas width="208" height="90" aria-hidden="true"></canvas>
+            <time id="elapsed" aria-label="Durasi rekaman">00:00</time>
+            <canvas width="208" height="90" aria-hidden="true"></canvas>
+          </div>
+          <fieldset class="mode" id="model" aria-describedby="model-hint">
+            <legend>Model transkripsi</legend>
+            <div class="mode-options">
+              <label><input type="radio" name="model" value="live" checked><span>Live Smart</span></label>
+              <label><input type="radio" name="model" value="batch"><span>Verbatim</span></label>
+            </div>
+            <p id="model-hint">Audio dikirim saat bicara. Teks dirapikan saat Stop.</p>
+          </fieldset>
+          <button class="primary" id="record" type="button" disabled>
+            <svg class="mic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></svg>
+            <svg class="stop" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span id="record-label">Mulai rekam</span>
+          </button>
+          <p id="status" role="status">Memuat perekam… Jika tombol tetap nonaktif, buka aplikasi dari server Node lalu refresh.</p>
+        </section>
+      </div>
+      <section class="transcript" aria-labelledby="result-title">
+          <div class="transcript-head">
+            <h2 id="result-title">Hasil transkripsi</h2>
+            <button class="copy" id="copy" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2"/></svg>
+              Salin teks
+            </button>
+          </div>
+          <p id="transcript" dir="auto">Teks akan muncul di sini.</p>
+      </section>
+    </main>
+    <footer>
+      <svg viewBox="0 0 76 27" width="76" height="27" aria-hidden="true">
+        <ellipse cx="18" cy="13" rx="14" ry="10" fill="currentColor"/>
+        <ellipse cx="38" cy="13" rx="14" ry="10" fill="var(--poppy)"/>
+        <ellipse cx="58" cy="13" rx="14" ry="10" fill="var(--sun)"/>
+      </svg>
+      Made with 💖 by zh4ck.
+    </footer>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <h2 id="guide-title">Jadi gini...</h2>
+        <p>Pilih kapan audio dikirim ke Gemini untuk diubah menjadi teks, ada dua opsi gengs:</p>
+        <dl>
+          <dt>Live Smart</dt>
+          <dd>Audio dikirim pas kamu lagi bicara (Live), nanti teks bakal muncul selama rekaman dan dirapikan saat kamu menekan Stop. Rekaman berhenti otomatis setelah 10 menit (batas maksimal).</dd>
+          <dt>Verbatim</dt>
+          <dd>Audio baru dikirim saat kamu menekan Stop. Ukuran rekaman maksimal 8 MB.</dd>
+          <dt>Instruksi</dt>
+          <dd>Tekan <strong>Mulai rekam</strong>, izinkan akses mikrofon, lalu bicara. Tekan <strong>Stop</strong> untuk menyelesaikan rekaman.<br><br>
+          Gunakan <strong>Salin teks</strong> sebelum merekam lagi. Rekaman baru akan menimpa hasil sebelumnya.</dd>
+        </dl>
+        <button class="primary" type="submit">Mengerti</button>
+      </form>
+    </dialog>
+  </div>
+</body>
+</html>
