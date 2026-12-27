@@ -1,8 +1,10 @@
-# Simple SST
+
 
 <p align="center">
     <img src="public\favicon.svg" width="25%">
 </p>
+
+## Simple STT
 
 Local web app untuk merekam suara dan mengubahnya menjadi teks dengan Gemini.
 
