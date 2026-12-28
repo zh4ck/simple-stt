@@ -7,9 +7,18 @@ const transcript = document.querySelector('#transcript');
 const copy = document.querySelector('#copy');
 const model = document.querySelector('#model');
 const hint = document.querySelector('#model-hint');
+const saveAudio = document.querySelector('#save-audio');
+const discardAudio = document.querySelector('#discard-audio');
+const audioActions = document.querySelector('#audio-actions');
+const loadAudio = document.querySelector('#load-audio');
+const audioFile = document.querySelector('#audio-file');
+const audioFormats = new Map([
+  ['webm', 'audio/webm'], ['ogg', 'audio/ogg'], ['m4a', 'audio/mp4'], ['mp4', 'audio/mp4'],
+]);
 const maxBytes = 8 * 1024 * 1024;
 const emptyText = 'Teks akan muncul di sini.';
 let session;
+let pendingAudio;
 
 const guide = document.querySelector('#guide');
 document.querySelector('.help').onclick = () => guide.showModal();
@@ -66,14 +75,25 @@ function watchLevel(current) {
 const idleInk = getComputedStyle(panel).getPropertyValue('--ink');
 drawLevel(resting, idleInk);
 
+function updateAudioPicker() {
+  loadAudio.hidden = model.disabled || model.querySelector(':checked').value !== 'batch';
+}
+
 function show(state, message) {
   panel.dataset.state = state;
-  record.disabled = state === 'permission' || state === 'connecting' || state === 'processing';
-  model.disabled = record.disabled || state === 'recording';
+  record.disabled = ['permission', 'connecting', 'finishing', 'processing'].includes(state);
+  model.disabled = record.disabled || state === 'recording' || Boolean(pendingAudio);
+  record.toggleAttribute('data-audio', Boolean(pendingAudio));
+  audioActions.hidden = !pendingAudio;
+  discardAudio.disabled = record.disabled;
+  updateAudioPicker();
   label.textContent = state === 'recording' ? 'Stop'
     : state === 'processing' ? 'Memproses…'
+    : state === 'finishing' ? 'Menyiapkan audio…'
     : state === 'permission' ? 'Menunggu mikrofon…'
-    : state === 'connecting' ? 'Menyambungkan…' : 'Mulai rekam';
+    : state === 'connecting' ? 'Menyambungkan…'
+    : pendingAudio ? (state === 'error' ? 'Coba kirim lagi' : 'Transkripsikan')
+    : 'Mulai rekam';
   status.textContent = message;
 }
 
@@ -179,16 +199,46 @@ async function startLive() {
   }
 }
 
-async function submit(blob) {
-  if (!blob.size) return show('error', 'Rekaman kosong. Coba bicara sebelum menekan Stop.');
+function prepareAudio(blob, filename) {
+  if (!blob.size) return show('error', 'Audio kosong.');
+  if (blob.size > maxBytes) return show('error', 'Ukuran audio melebihi batas 8 MB.');
+  pendingAudio = blob;
+  saveAudio.href = URL.createObjectURL(blob);
+  saveAudio.download = filename;
+  setText('');
+  copy.disabled = true;
+  show('ready', 'Audio belum dikirim. Simpan salinannya sebelum menutup atau memuat ulang tab.');
+  if (document.activeElement === document.body) record.focus();
+}
+
+function clearAudio() {
+  URL.revokeObjectURL(saveAudio.href);
+  saveAudio.removeAttribute('href');
+  pendingAudio = undefined;
+}
+
+async function submit() {
+  show('processing', 'Gemini sedang mengubah audio jadi teks…');
+  let message;
   try {
-    const response = await fetch('/api/transcribe', { method: 'POST', body: blob });
-    const result = await response.json();
-    if (!response.ok) return show('error', result.error);
-    complete(result.text);
+    const response = await fetch('/api/transcribe', { method: 'POST', body: pendingAudio });
+    const result = await response.json().catch(() => null);
+    const text = typeof result?.text === 'string' ? result.text.trim() : null;
+    if (!response.ok) {
+      message = result?.error || 'Server gagal memproses audio.';
+    } else if (text === null) {
+      message = 'Respons server tidak valid.';
+    } else if (text) {
+      clearAudio();
+      return complete(text);
+    } else {
+      message = 'Tidak ada teks yang dihasilkan.';
+    }
   } catch {
-    show('error', 'Tidak bisa terhubung ke server. Coba lagi.');
+    message = 'Tidak bisa terhubung ke server.';
   }
+  show('error', `${message} Audio masih tersedia di tab ini.`);
+  if (document.activeElement === document.body) record.focus();
 }
 
 async function startBatch() {
@@ -204,7 +254,7 @@ async function startBatch() {
   try {
     stream = await requestMic(true);
     const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48_000 });
-    const current = { stream, recorder, chunks: [], size: 0, send: false };
+    const current = { stream, recorder, chunks: [], size: 0, stopped: false };
     recorder.ondataavailable = ({ data }) => {
       if (!data.size || session !== current) return;
       current.size += data.size;
@@ -219,9 +269,11 @@ async function startBatch() {
     recorder.onstop = () => {
       if (session !== current) return;
       release(current);
-      if (!current.send) return show('error', 'Mikrofon terputus. Coba rekam lagi.');
+      if (!current.stopped) return show('error', 'Mikrofon terputus. Coba rekam lagi.');
       const mime = (recorder.mimeType || mimeType).split(';')[0];
-      void submit(new Blob(current.chunks, { type: mime }));
+      const extension = mime === 'audio/mp4' ? 'm4a' : mime.split('/')[1];
+      const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
+      prepareAudio(new Blob(current.chunks, { type: mime }), `rekaman-${stamp}.${extension}`);
     };
     recorder.onerror = () => {
       if (session !== current) return;
@@ -241,10 +293,12 @@ function stop() {
   clearInterval(session.timer);
   clearInterval(session.meter);
   drawLevel(resting, idleInk);
-  show('processing', session.live ? 'Gemini Live sedang merapikan teks…' : 'Gemini sedang mengubah rekaman jadi teks…');
-  if (session.live) session.live.stop();
-  else {
-    session.send = true;
+  if (session.live) {
+    show('processing', 'Gemini Live sedang merapikan teks…');
+    session.live.stop();
+  } else {
+    show('finishing', 'Menyiapkan rekaman…');
+    session.stopped = true;
     session.recorder.stop();
   }
 }
@@ -252,13 +306,34 @@ function stop() {
 model.addEventListener('change', event => {
   hint.textContent = event.target.value === 'live'
     ? 'Audio dikirim saat bicara. Teks dirapikan saat Stop.'
-    : 'Rekaman baru dikirim ke Gemini setelah Stop.';
+    : 'Simpan audio atau kirim ke Gemini setelah Stop.';
+  updateAudioPicker();
 });
 
 record.addEventListener('click', () => {
   if (session) stop();
+  else if (pendingAudio) void submit();
   else if (model.querySelector(':checked').value === 'live') void startLive();
   else void startBatch();
+});
+
+loadAudio.addEventListener('click', () => audioFile.click());
+audioFile.addEventListener('change', () => {
+  const file = audioFile.files[0];
+  audioFile.value = '';
+  if (!file) return;
+  const mime = audioFormats.get(file.name.split('.').at(-1).toLowerCase());
+  if (!mime) return show('error', 'Pilih file WebM, Ogg, M4A, atau MP4.');
+  elapsed.textContent = '00:00';
+  prepareAudio(file.type === mime ? file : file.slice(0, file.size, mime), file.name);
+});
+
+discardAudio.addEventListener('click', () => {
+  if (!window.confirm('Buang audio dari tab ini? File yang sudah diunduh tidak ikut terhapus.')) return;
+  clearAudio();
+  elapsed.textContent = '00:00';
+  show('idle', 'Audio dibuang.');
+  record.focus();
 });
 
 copy.addEventListener('click', async () => {

@@ -55,6 +55,12 @@
             <svg class="stop" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
             <span id="record-label">Mulai rekam</span>
           </button>
+          <div class="audio-actions" id="audio-actions" hidden>
+            <a class="audio-action" id="save-audio" download>Simpan audio</a>
+            <button class="audio-action" id="discard-audio" type="button">Buang audio</button>
+          </div>
+          <button class="audio-action" id="load-audio" type="button" hidden>Pilih file audio</button>
+          <input id="audio-file" type="file" accept=".webm,.ogg,.m4a,.mp4" hidden>
           <p id="status" role="status">Memuat perekam… Jika tombol tetap nonaktif, buka aplikasi dari server Node lalu refresh.</p>
         </section>
       </div>
@@ -85,7 +91,7 @@
           <dt>Live Smart</dt>
           <dd>Audio dikirim pas kamu lagi bicara (Live), nanti teks bakal muncul selama rekaman dan dirapikan saat kamu menekan Stop. Rekaman berhenti otomatis setelah 10 menit (batas maksimal).</dd>
           <dt>Verbatim</dt>
-          <dd>Audio baru dikirim saat kamu menekan Stop. Ukuran rekaman maksimal 8 MB.</dd>
+          <dd>Setelah <strong>Stop</strong>, pilih <strong>Simpan audio</strong> untuk mengunduh salinan, lalu <strong>Transkripsikan</strong> untuk mengirim audio ke Gemini. Jika gagal, pilih <strong>Coba kirim lagi</strong>. Jika sudah menutup atau memuat ulang tab, buka mode Verbatim dan gunakan <strong>Pilih file audio</strong> untuk membuka salinan tadi. Ukuran audio maksimal 8 MB.</dd>
           <dt>Instruksi</dt>
           <dd>Tekan <strong>Mulai rekam</strong>, izinkan akses mikrofon, lalu bicara. Tekan <strong>Stop</strong> untuk menyelesaikan rekaman.<br><br>
           Gunakan <strong>Salin teks</strong> sebelum merekam lagi. Rekaman baru akan menimpa hasil sebelumnya.</dd>

@@ -70,7 +70,7 @@ async function transcribe(req, res) {
       return json(res, 502, { error: 'Gemini menolak akses. Periksa API key dan izin proyek di Google AI Studio.' });
     }
     console.error(`Gemini HTTP ${upstream.status}`);
-    return json(res, 502, { error: 'Gemini tidak bisa memproses rekaman ini. Coba rekam lagi.' });
+    return json(res, 502, { error: 'Gemini tidak bisa memproses audio ini.' });
   }
   const result = await upstream.json();
   if (result.status !== 'completed' || !Array.isArray(result.steps)) {
@@ -98,7 +98,7 @@ const server = createServer(async (req, res) => {
     if (res.destroyed) return;
     const timeout = error.name === 'TimeoutError';
     json(res, timeout ? 504 : 502, {
-      error: timeout ? 'Gemini terlalu lama merespons. Coba rekaman yang lebih singkat.' : 'Koneksi ke layanan terputus. Coba lagi.',
+      error: timeout ? 'Gemini terlalu lama merespons. Coba kirim lagi.' : 'Koneksi ke layanan terputus. Coba lagi.',
     });
   }
 });

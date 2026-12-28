@@ -38,8 +38,8 @@ body::after, dialog::after {
 }
 dialog::after { position: absolute; }
 ::selection { color: var(--type); background: var(--sun); }
-button, input { cursor: pointer; touch-action: manipulation; }
-button {
+button, input, #save-audio { cursor: pointer; touch-action: manipulation; }
+button, #save-audio {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -54,8 +54,8 @@ button {
   transition: transform 180ms ease-out, background-color 180ms;
 }
 button:disabled, input:disabled { cursor: default; }
-button:focus-visible, input:focus-visible + span { outline: 3px dashed var(--ink); outline-offset: 4px; }
-button:not(:disabled):active { transform: scale(.97); }
+button:focus-visible, input:focus-visible + span, #save-audio:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+button:not(:disabled):active, #save-audio:active { transform: scale(.97); }
 .help svg, .copy svg {
   width: 1.25em;
   height: 1.25em;
@@ -143,10 +143,16 @@ time { font-variant-numeric: tabular-nums; font-size: clamp(1.65rem, 2.2vw, 2.1r
 }
 .primary svg { width: 1.34em; height: 1.34em; stroke-width: 2; }
 .primary:disabled { background: #485987; }
-.stop, [data-state='recording'] .mic { display: none; }
+.stop, [data-state='recording'] .mic, #record[data-audio] .mic { display: none; }
 [data-state='recording'] .stop { display: block; }
 [data-state='recording'] .meter { color: var(--red); }
 [data-state='recording'] .primary { background: var(--red); }
+.audio-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
+.audio-actions[hidden], #load-audio[hidden] { display: none; }
+#load-audio { display: flex; margin-inline: auto; }
+.audio-action { font-size: .97rem; }
+.audio-action:disabled { color: #666a80; }
+.audio-actions a { text-decoration: underline; text-underline-offset: 4px; }
 #status { min-height: 1.5em; margin-top: 10px; font-weight: 650; overflow-wrap: anywhere; }
 [data-state='error'] #status { color: var(--red); }
 .transcript {
@@ -201,7 +207,8 @@ form .primary { min-height: 50px; min-width: 0; font-size: 1rem; }
 @media (hover: hover) {
   .primary:enabled:hover { transform: translateY(-2px); background: #0b2584; }
   [data-state='recording'] .primary:hover { background: #941f15; }
-  .help:hover, .copy:enabled:hover, .mode-options input:enabled:hover + span { text-decoration: underline wavy var(--poppy) 1.5px; text-underline-offset: 5px; }
+  .help:hover, .copy:enabled:hover, .audio-action:not(:disabled):hover,
+  .mode-options input:enabled:hover + span { text-decoration: underline wavy var(--poppy) 1.5px; text-underline-offset: 5px; }
 }
 @media (max-width: 960px) {
   .sheet { width: 94%; }
@@ -248,5 +255,5 @@ form .primary { min-height: 50px; min-width: 0; font-size: 1rem; }
   footer { padding-block: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  button { transition: none; }
+  button, #save-audio { transition: none; }
 }
